@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "522897189346",
+    "project_id": "studio-277947991-cf6db",
+    "storage_bucket": "studio-277947991-cf6db.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:522897189346:android:55eb60e2488628532971bb",
+        "android_client_info": {
+          "package_name": "com.tandon.monitor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC_kRgVFowpQQ-kOsw1hTjMzGmODnexyDk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
