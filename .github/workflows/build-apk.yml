@@ -29,6 +29,18 @@ jobs:
           fi
           chmod +x ./gradlew
 
+      - name: Ensure gradle.properties has AndroidX enabled
+        run: |
+          if [ ! -f "gradle.properties" ]; then
+            cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=false
+          EOF
+          elif ! grep -q "android.useAndroidX=true" gradle.properties; then
+            echo "android.useAndroidX=true" >> gradle.properties
+          fi
+
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
