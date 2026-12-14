@@ -38,13 +38,32 @@ class MainActivity : AppCompatActivity() {
         btnManualPump = findViewById(R.id.btnManualPump)
         tvConnectionInfo = findViewById(R.id.tvConnectionInfo)
 
-        val tandonRef = FirebaseDatabase.getInstance().getReference("tandon")
+        val db = FirebaseDatabase.getInstance()
+        val connectedRef = db.getReference(".info/connected")
+        val tandonRef = db.getReference("tandon")
+
+        // 0. Pantau status koneksi aktif ke Firebase Realtime Database
+        connectedRef.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val isConnected = snapshot.getValue(Boolean::class.java) ?: false
+                if (isConnected) {
+                    tvConnectionInfo.text = "Status: Terhubung ke Firebase"
+                    tvConnectionInfo.setTextColor(Color.parseColor("#1B5E20"))
+                } else {
+                    tvConnectionInfo.text = "Status: Terputus (Menghubungkan ulang...)"
+                    tvConnectionInfo.setTextColor(Color.parseColor("#B3261E"))
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                tvConnectionInfo.text = "Status: Gagal (${error.message})"
+                tvConnectionInfo.setTextColor(Color.parseColor("#B3261E"))
+            }
+        })
 
         // 1. Baca semua perubahan data dari node "tandon" secara real-time
         tandonRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                tvConnectionInfo.text = "Terhubung ke Firebase"
-
                 val level = snapshot.child("level").getValue(Int::class.java) ?: 0
                 val clampedLevel = level.coerceIn(0, 100)
                 tvWaterLevel.text = "$clampedLevel%"
@@ -63,7 +82,6 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onCancelled(error: DatabaseError) {
-                tvConnectionInfo.text = "Gagal terhubung: ${error.message}"
                 Toast.makeText(this@MainActivity, "Database error: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
@@ -75,7 +93,6 @@ class MainActivity : AppCompatActivity() {
             isAutoMode = isChecked
             tandonRef.child("autoMode").setValue(isChecked)
 
-            // Saat beralih ke Mode Otomatis, matikan paksa flag manual agar tidak bentrok
             if (isChecked) {
                 tandonRef.child("manualPump").setValue(false)
             }
@@ -118,7 +135,6 @@ class MainActivity : AppCompatActivity() {
             btnManualPump.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#6750A4"))
         }
 
-        // Kunci tombol manual saat Mode Otomatis aktif
         btnManualPump.isEnabled = !isAutoMode
         btnManualPump.alpha = if (isAutoMode) 0.5f else 1.0f
     }
