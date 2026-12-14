@@ -1,56 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:gravity="center"
-    android:padding="24dp">
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:background="#FAF7FC">
 
     <TextView
+        android:id="@+id/tvTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Level Air Tandon"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:textColor="#4A4458"
+        android:textSize="18sp" />
 
     <TextView
-        android:id="@+id/tvPersentase"
+        android:id="@+id/tvWaterLevel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
         android:text="0%"
-        android:textSize="64sp"
-        android:textStyle="bold"
-        android:layout_marginVertical="16dp" />
+        android:textColor="#1D1B20"
+        android:textSize="56sp"
+        android:textStyle="normal" />
 
     <ProgressBar
-        android:id="@+id/pbLevelAir"
+        android:id="@+id/progressWater"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="24dp"
+        android:layout_height="8dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="28dp"
         android:max="100"
         android:progress="0" />
 
     <TextView
-        android:id="@+id/tvStatusPompa"
+        android:id="@+id/tvPumpStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Status Pompa: MATI"
-        android:textSize="18sp"
-        android:layout_marginTop="24dp" />
+        android:textColor="#49454F"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
-    <Switch
-        android:id="@+id/switchOtomatis"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Mode Otomatis  "
-        android:checked="true"
-        android:layout_marginTop="20dp" />
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="24dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/btnPompa"
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:text="Mode Otomatis"
+            android:textColor="#49454F"
+            android:textSize="15sp" />
+
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switchAutoMode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnManualPump"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="56dp"
         android:text="NYALAKAN POMPA (MANUAL)"
-        android:layout_marginTop="16dp" />
+        android:textAllCaps="true"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        app:backgroundTint="#6750A4"
+        app:cornerRadius="28dp" />
+
+    <TextView
+        android:id="@+id/tvConnectionInfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Menghubungkan ke Firebase..."
+        android:textColor="#79747E"
+        android:textSize="12sp" />
 
 </LinearLayout>
