@@ -1,57 +1,125 @@
 package com.tandon.monitor
 
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
-import android.widget.Button
 import android.widget.ProgressBar
-import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.database.*
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.switchmaterial.SwitchMaterial
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var dbRef: DatabaseReference
-    private var isPompaOn = false
+    private lateinit var tvWaterLevel: TextView
+    private lateinit var progressWater: ProgressBar
+    private lateinit var tvPumpStatus: TextView
+    private lateinit var switchAutoMode: SwitchMaterial
+    private lateinit var btnManualPump: MaterialButton
+    private lateinit var tvConnectionInfo: TextView
+
+    private var isPumpOn = false
+    private var isAutoMode = false
+    private var isUpdatingSwitchFromFirebase = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val tvPersentase = findViewById<TextView>(R.id.tvPersentase)
-        val pbLevelAir = findViewById<ProgressBar>(R.id.pbLevelAir)
-        val tvStatusPompa = findViewById<TextView>(R.id.tvStatusPompa)
-        val switchOtomatis = findViewById<Switch>(R.id.switchOtomatis)
-        val btnPompa = findViewById<Button>(R.id.btnPompa)
+        tvWaterLevel = findViewById(R.id.tvWaterLevel)
+        progressWater = findViewById(R.id.progressWater)
+        tvPumpStatus = findViewById(R.id.tvPumpStatus)
+        switchAutoMode = findViewById(R.id.switchAutoMode)
+        btnManualPump = findViewById(R.id.btnManualPump)
+        tvConnectionInfo = findViewById(R.id.tvConnectionInfo)
 
-        dbRef = FirebaseDatabase.getInstance().getReference("tandon")
+        val tandonRef = FirebaseDatabase.getInstance().getReference("tandon")
 
-        // Pantau perubahan data realtime dari ESP32-S3
-        dbRef.addValueEventListener(object : ValueEventListener {
+        // 1. Baca semua perubahan data dari node "tandon" secara real-time
+        tandonRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val persen = snapshot.child("persentase").getValue(Int::class.java) ?: 0
-                val autoMode = snapshot.child("mode_otomatis").getValue(Boolean::class.java) ?: true
-                isPompaOn = snapshot.child("pompa_status").getValue(Boolean::class.java) ?: false
+                tvConnectionInfo.text = "Terhubung ke Firebase"
 
-                tvPersentase.text = "$persen%"
-                pbLevelAir.progress = persen
-                switchOtomatis.isChecked = autoMode
+                val level = snapshot.child("level").getValue(Int::class.java) ?: 0
+                val clampedLevel = level.coerceIn(0, 100)
+                tvWaterLevel.text = "$clampedLevel%"
+                progressWater.progress = clampedLevel
 
-                tvStatusPompa.text = if (isPompaOn) "Status Pompa: MENYALA" else "Status Pompa: MATI"
-                btnPompa.isEnabled = !autoMode
-                btnPompa.text = if (isPompaOn) "MATIKAN POMPA" else "NYALAKAN POMPA"
+                isAutoMode = snapshot.child("autoMode").getValue(Boolean::class.java) ?: false
+                isPumpOn = snapshot.child("pumpActive").getValue(Boolean::class.java)
+                    ?: snapshot.child("manualPump").getValue(Boolean::class.java)
+                    ?: false
+
+                isUpdatingSwitchFromFirebase = true
+                switchAutoMode.isChecked = isAutoMode
+                isUpdatingSwitchFromFirebase = false
+
+                updatePumpUi()
             }
 
-            override fun onCancelled(error: DatabaseError) {}
+            override fun onCancelled(error: DatabaseError) {
+                tvConnectionInfo.text = "Gagal terhubung: ${error.message}"
+                Toast.makeText(this@MainActivity, "Database error: ${error.message}", Toast.LENGTH_SHORT).show()
+            }
         })
 
-        // Ubah mode Otomatis / Manual
-        switchOtomatis.setOnCheckedChangeListener { _, isChecked ->
-            dbRef.child("mode_otomatis").setValue(isChecked)
+        // 2. Kontrol switch Mode Otomatis
+        switchAutoMode.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingSwitchFromFirebase) return@setOnCheckedChangeListener
+
+            isAutoMode = isChecked
+            tandonRef.child("autoMode").setValue(isChecked)
+
+            // Saat beralih ke Mode Otomatis, matikan paksa flag manual agar tidak bentrok
+            if (isChecked) {
+                tandonRef.child("manualPump").setValue(false)
+            }
+            updatePumpUi()
         }
 
-        // Kontrol manual pompa saat Mode Otomatis dimatikan
-        btnPompa.setOnClickListener {
-            dbRef.child("pompa_status").setValue(!isPompaOn)
+        // 3. Tombol Toggle Manual (Nyalakan <-> Matikan)
+        btnManualPump.setOnClickListener {
+            if (isAutoMode) {
+                Toast.makeText(this, "Matikan Mode Otomatis dulu untuk kontrol manual", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val nextState = !isPumpOn
+            isPumpOn = nextState
+            updatePumpUi()
+
+            val updates = mapOf(
+                "manualPump" to nextState,
+                "pumpActive" to nextState
+            )
+            tandonRef.updateChildren(updates).addOnFailureListener { e ->
+                Toast.makeText(this, "Gagal mengirim perintah: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
         }
+
+        updatePumpUi()
+    }
+
+    private fun updatePumpUi() {
+        if (isPumpOn) {
+            tvPumpStatus.text = "Status Pompa: MENYALA"
+            tvPumpStatus.setTextColor(Color.parseColor("#1B5E20"))
+            btnManualPump.text = "MATIKAN POMPA (MANUAL)"
+            btnManualPump.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#B3261E"))
+        } else {
+            tvPumpStatus.text = "Status Pompa: MATI"
+            tvPumpStatus.setTextColor(Color.parseColor("#49454F"))
+            btnManualPump.text = "NYALAKAN POMPA (MANUAL)"
+            btnManualPump.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#6750A4"))
+        }
+
+        // Kunci tombol manual saat Mode Otomatis aktif
+        btnManualPump.isEnabled = !isAutoMode
+        btnManualPump.alpha = if (isAutoMode) 0.5f else 1.0f
     }
 }
